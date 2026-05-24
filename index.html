@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Math · mental workout</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1e3c2c 0%, #0f2a1c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, sans-serif;
+            padding: 1.5rem;
+        }
+
+        .game-container {
+            background: rgba(255, 250, 235, 0.96);
+            border-radius: 3.5rem;
+            padding: 2rem 2rem 2rem;
+            box-shadow: 0 30px 40px rgba(0, 0, 0, 0.4), inset 0 1px 2px rgba(255,255,240,0.8);
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+            backdrop-filter: blur(2px);
+            transition: all 0.2s;
+        }
+
+        .expression {
+            background: #fef8e7;
+            border-radius: 3rem;
+            padding: 1.4rem 0.8rem;
+            margin: 0.5rem 0 1.8rem 0;
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: #2d4a25;
+            text-shadow: 2px 2px 0 #e5d5a8;
+            text-align: center;
+            word-break: break-word;
+            letter-spacing: 1px;
+            box-shadow: inset 0 0 0 2px #fff7e0, 0 12px 18px rgba(0, 0, 0, 0.1);
+            font-family: 'Segoe UI', 'Poppins', monospace;
+            transition: opacity 0.2s ease, transform 0.18s ease;
+        }
+
+        .expression.fade-out {
+            opacity: 0;
+            transform: scale(0.96);
+        }
+
+        .input-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin: 1.8rem 0 1rem;
+        }
+
+        .answer-input {
+            flex: 2;
+            min-width: 180px;
+            padding: 0.9rem 1.2rem;
+            font-size: 1.3rem;
+            text-align: center;
+            font-family: 'Segoe UI', monospace;
+            font-weight: 600;
+            border: 3px solid #c7b28b;
+            border-radius: 60px;
+            background: #ffffff;
+            outline: none;
+            color: #2b5e3b;
+            transition: 0.1s;
+            text-transform: lowercase;
+        }
+
+        .answer-input:focus {
+            border-color: #7aa57a;
+            box-shadow: 0 0 0 3px rgba(106, 156, 106, 0.3);
+        }
+
+        .check-btn {
+            background: #7aa57a;
+            border: none;
+            font-weight: bold;
+            font-size: 1.1rem;
+            padding: 0 1.8rem;
+            border-radius: 60px;
+            color: white;
+            cursor: pointer;
+            transition: 0.08s linear;
+            font-family: inherit;
+            box-shadow: 0 4px 0 #4f6e4f;
+        }
+
+        .check-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #4f6e4f;
+        }
+
+        .temp-message {
+            margin-top: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.6rem;
+            border-radius: 60px;
+            text-align: center;
+            transition: 0.1s;
+            opacity: 0;
+            transform: translateY(5px);
+        }
+
+        .temp-message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .message-correct {
+            background: #c8e6c8;
+            color: #1f5220;
+        }
+
+        .message-wrong {
+            background: #ffe1c4;
+            color: #b45a2b;
+        }
+
+        .shake-global {
+            animation: shakeContainer 0.25s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        @keyframes shakeContainer {
+            0% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-8px) rotate(-1deg); }
+            40% { transform: translateX(8px) rotate(1deg); }
+            60% { transform: translateX(-4px) rotate(-0.5deg); }
+            80% { transform: translateX(4px) rotate(0.5deg); }
+            100% { transform: translateX(0) rotate(0); }
+        }
+
+        canvas.confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @media (max-width: 500px) {
+            .expression { font-size: 1.8rem; }
+            .answer-input { font-size: 1rem; padding: 0.6rem 1rem; }
+            .check-btn { padding: 0 1.2rem; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="gameContainer">
+    <div class="expression" id="expressionDisplay">loading...</div>
+    <div class="input-area">
+        <input type="text" id="answerInput" class="answer-input" placeholder="write the result" autocomplete="off" autofocus>
+        <button id="checkBtn" class="check-btn">✔</button>
+    </div>
+    <div id="tempMessage" class="temp-message"></div>
+</div>
+
+<script>
+    // слова для чисел 1..12
+    const numToWord = {
+        1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
+        7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve"
+    };
+    const wordToNum = {};
+    for (let [num, word] of Object.entries(numToWord)) {
+        wordToNum[word] = parseInt(num);
+    }
+
+    // только сложение, вычитание, умножение (деление убрано)
+    const displayOps = ['+', '-', '×'];
+
+    // генерация случайного примера с результатом от 1 до 12
+    function generateRandomProblem() {
+        const opSymbol = displayOps[Math.floor(Math.random() * displayOps.length)];
+        let first, second, result;
+        
+        const maxAttempts = 40;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            if (opSymbol === '+') {
+                result = Math.floor(Math.random() * 12) + 1;
+                first = Math.floor(Math.random() * (result - 1)) + 1;
+                second = result - first;
+                if (first >= 1 && second >= 1 && first + second === result && result <= 12) break;
+            } 
+            else if (opSymbol === '-') {
+                result = Math.floor(Math.random() * 12) + 1;
+                first = Math.floor(Math.random() * (12 - result + 1)) + result;
+                second = first - result;
+                if (first >= 1 && second >= 1 && first <= 12 && result <= 12 && first - second === result) break;
+            }
+            else if (opSymbol === '×') {
+                result = Math.floor(Math.random() * 12) + 1;
+                let divisors = [];
+                for (let i = 1; i <= result; i++) {
+                    if (result % i === 0) divisors.push(i);
+                }
+                if (divisors.length >= 2) {
+                    let idx1 = Math.floor(Math.random() * divisors.length);
+                    let idx2 = Math.floor(Math.random() * divisors.length);
+                    first = divisors[idx1];
+                    second = divisors[idx2];
+                    if (first * second === result) break;
+                }
+            }
+        }
+        // fallback (гарантия корректных чисел)
+        if (!first || !second || result === undefined || result < 1 || result > 12) {
+            result = Math.floor(Math.random() * 6) + 1;
+            first = Math.floor(Math.random() * result) + 1;
+            second = result - first;
+            if (second < 1) { second = 1; first = result - 1; }
+        }
+        
+        const firstWord = numToWord[first];
+        const secondWord = numToWord[second];
+        const expressionText = `${firstWord} ${opSymbol} ${secondWord} = ?`;
+        return { firstWord, secondWord, opSymbol, result, expressionText };
+    }
+
+    // DOM elements
+    const exprDiv = document.getElementById('expressionDisplay');
+    const answerInput = document.getElementById('answerInput');
+    const checkBtn = document.getElementById('checkBtn');
+    const tempMsgDiv = document.getElementById('tempMessage');
+    const gameContainer = document.getElementById('gameContainer');
+
+    let currentResult = null;
+    let currentExpressionText = "";
+    let isWaitingForNew = false;
+
+    // конфетти (салют)
+    let activeConfetti = null;
+    function burstConfetti() {
+        if (activeConfetti) {
+            activeConfetti.remove();
+            activeConfetti = null;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.className = 'confetti-canvas';
+        document.body.appendChild(canvas);
+        activeConfetti = canvas;
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        
+        let particles = [];
+        const colors = ['#6d996d', '#89b389', '#e6a157', '#ffd966', '#81c784', '#64b5f6', '#f3b33d'];
+        for (let i = 0; i < 140; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * -height,
+                size: Math.random() * 7 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedX: (Math.random() - 0.5) * 5,
+                speedY: Math.random() * 6 + 3,
+                rotation: Math.random() * 360
+            });
+        }
+        
+        let animId;
+        function animate() {
+            if (!canvas.parentNode) return;
+            ctx.clearRect(0, 0, width, height);
+            let anyAlive = false;
+            for (let p of particles) {
+                p.x += p.speedX;
+                p.y += p.speedY;
+                if (p.y < height + 80) anyAlive = true;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                ctx.restore();
+            }
+            if (anyAlive) {
+                animId = requestAnimationFrame(animate);
+            } else {
+                canvas.remove();
+                if (activeConfetti === canvas) activeConfetti = null;
+            }
+        }
+        animate();
+        setTimeout(() => {
+            if (canvas.parentNode) canvas.remove();
+            if (activeConfetti === canvas) activeConfetti = null;
+            if (animId) cancelAnimationFrame(animId);
+        }, 2200);
+    }
+    
+    function triggerAlarm() {
+        gameContainer.classList.add('shake-global');
+        gameContainer.style.backgroundColor = '#ffe0d0';
+        setTimeout(() => {
+            gameContainer.classList.remove('shake-global');
+            gameContainer.style.backgroundColor = '';
+        }, 280);
+    }
+    
+    function showTempMessage(text, isCorrect) {
+        tempMsgDiv.textContent = text;
+        tempMsgDiv.classList.remove('message-correct', 'message-wrong', 'show');
+        if (isCorrect) {
+            tempMsgDiv.classList.add('message-correct');
+        } else {
+            tempMsgDiv.classList.add('message-wrong');
+        }
+        tempMsgDiv.classList.add('show');
+        setTimeout(() => {
+            tempMsgDiv.classList.remove('show');
+        }, 1300);
+    }
+    
+    function loadNewProblem() {
+        if (isWaitingForNew) return;
+        const problem = generateRandomProblem();
+        currentResult = problem.result;
+        currentExpressionText = problem.expressionText;
+        exprDiv.classList.add('fade-out');
+        setTimeout(() => {
+            exprDiv.textContent = currentExpressionText;
+            exprDiv.classList.remove('fade-out');
+        }, 150);
+        answerInput.value = "";
+        answerInput.focus();
+    }
+    
+    function handleAnswer() {
+        if (isWaitingForNew) return;
+        const raw = answerInput.value.trim().toLowerCase();
+        if (raw === "") {
+            showTempMessage("❓ enter a word (one, two...)", false);
+            triggerAlarm();
+            return;
+        }
+        const normalized = raw.replace(/[^a-z]/g, '');
+        const expectedWord = numToWord[currentResult];
+        if (normalized === expectedWord) {
+            burstConfetti();
+            showTempMessage(`✅ correct! ${expectedWord}`, true);
+            isWaitingForNew = true;
+            answerInput.disabled = true;
+            checkBtn.disabled = true;
+            setTimeout(() => {
+                const newProb = generateRandomProblem();
+                currentResult = newProb.result;
+                currentExpressionText = newProb.expressionText;
+                exprDiv.classList.add('fade-out');
+                setTimeout(() => {
+                    exprDiv.textContent = currentExpressionText;
+                    exprDiv.classList.remove('fade-out');
+                }, 120);
+                answerInput.disabled = false;
+                checkBtn.disabled = false;
+                isWaitingForNew = false;
+                answerInput.value = "";
+                answerInput.focus();
+            }, 700);
+        } else {
+            triggerAlarm();
+            showTempMessage(`❌ "${normalized}"? expected "${expectedWord}"`, false);
+            answerInput.value = "";
+            answerInput.focus();
+        }
+    }
+    
+    function init() {
+        const firstProb = generateRandomProblem();
+        currentResult = firstProb.result;
+        currentExpressionText = firstProb.expressionText;
+        exprDiv.textContent = currentExpressionText;
+        answerInput.value = "";
+        answerInput.disabled = false;
+        checkBtn.disabled = false;
+        isWaitingForNew = false;
+        answerInput.focus();
+        
+        checkBtn.addEventListener('click', handleAnswer);
+        answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !isWaitingForNew) {
+                e.preventDefault();
+                handleAnswer();
+            }
+        });
+    }
+    
+    init();
+</script>
+</body>
+</html>
